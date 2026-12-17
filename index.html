@@ -683,13 +683,13 @@ var GATE_XP={E:25,D:60,C:150,B:350,A:800,S:2000};
 var GOLD_MULT={E:2,D:2.5,C:3,B:3.5,A:4,S:5};
 function goldFor(rank,xp){return Math.round(xp*(GOLD_MULT[rank]||1));}
 var RANK_DESC={E:"Trivial · under 5 min",D:"Easy · 5–15 min",C:"Moderate · 15–30 min",B:"Hard · 30–60 min or a full workout",A:"Very hard · 1–2 hours or intense training",S:"Extreme · 2+ hours, or a double session at max effort"};
-var CLEAR_BONUS=25,PRAY_BONUS=15,JEM_MULT=3,JEM_BONUS=30,VICTORY_XP=25,PENALTY_XP=15,TEST_XP=30,BOOST=1.5,HEARTS=3;
+var CLEAR_BONUS=25,PRAY_BONUS=15,JEM_MULT=3,JEM_BONUS=30,VICTORY_XP=25,PENALTY_XP=0,TEST_XP=30,BOOST=1.5,HEARTS=3;
 var LS_KEY="hunter-system-v1";
 function need(l){return 100*(2*l-1);}
 function hunterRank(l){return l>=65?"SSS":l>=50?"SS":l>=38?"S":l>=26?"A":l>=17?"B":l>=10?"C":l>=5?"D":"E";}
 var RANK_AT={E:1,D:5,C:10,B:17,A:26,S:38,SS:50,SSS:65};
 var ITEMS={
-  shield:{name:"Streak Shield",desc:"Blocks a failed day when you have no hearts left.",cost:300},
+  shield:{name:"Streak Shield",desc:"Saves your streak on a missed day.",cost:300},
   potion:{name:"EXP Potion",desc:"1.5× EXP and gold for one day.",cost:300}
 };
 var THEMES={
@@ -1722,8 +1722,7 @@ function render(){
     (tchips?'<div class="ttls">'+tchips+'</div>':'')+'</div>'+
     '<div class="icons"><button class="ib" data-a="notes" aria-label="Notifications" style="position:relative">'+ICONS.bell+(unread?'<span class="badge" style="top:-6px;right:-6px">'+(unread>9?"9+":unread)+'</span>':'')+'</button><button class="ib" data-a="sound" aria-label="'+(S.sound?'Mute sounds':'Turn sounds on')+'">'+(S.sound?ICONS.on:ICONS.off)+'</button><button class="ib" data-a="settings" aria-label="Settings">'+ICONS.gear+'</button></div></div>'+
     '<div class="xp"><div class="xp-row"><span>EXP</span><span>'+R.into+' / '+R.need+'</span></div><div class="bar"><span style="width:'+Math.min(100,R.into/R.need*100).toFixed(1)+'%"></span></div></div>'+
-    '<div class="chips"><span class="chip gold">'+coin()+'<b>'+R.gold.toLocaleString()+'</b> G</span><span class="chip'+(R.streak>=3?' hot':'')+'">Streak <b>'+R.streak+'</b></span>'+
-    '<span class="chip red" title="Redemption hearts left this month">'+heartIcons(heartsLeft(R,mkey(t)))+'</span></div></header>';
+    '<div class="chips"><span class="chip gold">'+coin()+'<b>'+R.gold.toLocaleString()+'</b> G</span><span class="chip streakc'+(R.streak>=3?' hot':'')+'">Streak <b>'+R.streak+'</b></span></div></header>';
   if(view.tab==="quests")h+=tabQuests();
   else if(view.tab==="battle")h+=tabBattle();
   else if(view.tab==="hunter")h+=tabHunter();
@@ -1809,7 +1808,7 @@ function tabQuests(){
   h+='<section class="win"><div class="win-h"><span class="tag">Daily Quest</span><span class="sub" id="cd">Resets in '+countdown()+'</span></div>';
   if(S.quests.filter(function(q){return !q.archived&&!isPrayer(q);}).length)h+='<button class="link rankall" data-a="rankall">'+ICONS.spark+' Let Claude rank my quests</button>';
   var yd=addDays(t,-1);
-  if(R.days[yd]&&R.days[yd].state==="miss")h+='<p class="note red-note">Yesterday wasn\'t cleared. −'+PENALTY_XP+' EXP, streak reset. Go again.</p>';
+  if(R.days[yd]&&R.days[yd].state==="miss")h+='<p class="note red-note">Yesterday wasn\'t cleared. Streak reset. Go again.</p>';
   if(e._boost)h+='<p class="note gold-note">EXP Potion active: 1.5× today.</p>';
   h+='<div class="seg" role="tablist"><button role="tab" data-a="dq" data-id="todo" aria-selected="'+(view.dq==="todo")+'">To do ('+todo.length+')</button><button role="tab" data-a="dq" data-id="done" aria-selected="'+(view.dq==="done")+'">Cleared ('+done.length+')</button></div>';
   if(view.dq==="todo"){
@@ -2392,7 +2391,7 @@ function bossSection(){
 }
 function sickForm(){
   var t=today(),y=addDays(t,-1),list=Object.keys(S.log).filter(function(d){return S.log[d]._sick;}).sort().reverse();
-  openModal('<span class="tag">Sick leave</span><h2>Days you were sick</h2><p class="sub">Sick days don\'t use hearts, don\'t lose EXP and don\'t break your streak. They don\'t add to it either.</p>'+
+  openModal('<span class="tag">Sick leave</span><h2>Days you were sick</h2><p class="sub">Sick days don\'t break your streak. They don\'t add to it either.</p>'+
     '<div class="grid2"><div class="field"><label for="sk-from">From</label><input id="sk-from" type="date" value="'+(y<S.created?t:y)+'" min="'+S.created+'" max="'+t+'"></div><div class="field"><label for="sk-to">To</label><input id="sk-to" type="date" value="'+(y<S.created?t:y)+'" min="'+S.created+'" max="'+t+'"></div></div>'+
     '<div class="row"><button class="btn ghost" data-a="close">Cancel</button><button class="btn primary" data-a="sicksave">Mark as sick</button></div>'+
     (list.length?'<p class="sub" style="margin:16px 0 0">Logged ('+list.length+')</p><ul class="sickl">'+list.slice(0,30).map(function(d){return '<li><span>'+fmtDate(d)+'</span><button class="link" data-a="sickdel" data-id="'+d+'">Remove</button></li>';}).join("")+'</ul>':''));
@@ -2641,14 +2640,11 @@ function checkDay(){
   });
   var ys=r.days[yd];
   if(ys&&ys.state==="miss"&&!(S.log[t]&&S.log[t]._red)){
-    if(heartsLeft(r,mkey(yd))>0){
-      var e=S.log[yd]||{},ids=S.quests.filter(function(q){return activeOn(q,yd)&&!e[q.id];}).map(function(q){return q.id;});
-      S.log[t]=S.log[t]||{};S.log[t]._red={from:yd,ids:ids};redQuest=ids.length;
-    }else if(shieldsLeft>0){S.log[yd]=S.log[yd]||{};S.log[yd]._shield=true;shieldsLeft--;shielded.push(yd);}
+    if(shieldsLeft>0){S.log[yd]=S.log[yd]||{};S.log[yd]._shield=true;shieldsLeft--;shielded.push(yd);}
     else penal.push(yd);
   }
   if(redQuest)notify("Penalty Quest","Yesterday wasn't cleared. Redo "+redQuest+" quest"+(redQuest>1?"s":"")+" today to redeem it.");
-  if(penal.length)notify("Daily quest failed",penal.length+" day"+(penal.length>1?"s":"")+" not cleared. −"+penal.length*PENALTY_XP+" EXP.");
+  if(penal.length)notify("Daily quest missed",penal.length+" day"+(penal.length>1?"s":"")+" not cleared. Streak reset.");
   if(shielded.length)notify("Streak Shield",shielded.length+" failed day"+(shielded.length>1?"s":"")+" blocked.");
   upcomingBdays().forEach(function(x){if(x.n<=1)notify(x.n?"Birthday tomorrow":"Birthday today",x.b.name+(x.n?"'s birthday is tomorrow.":"'s birthday is today."));});
   if(testsDue().show)notify("Evaluation day",testsDue().list.length+" real-world test"+(testsDue().list.length>1?"s":"")+" ready. +"+TEST_XP+" EXP each.");
@@ -2661,7 +2657,8 @@ function checkDay(){
       '<div class="row"><button class="btn ghost" data-a="sickyd" data-id="'+yd+'">I was sick</button><button class="btn danger" data-a="close">Accept quest</button></div>','penalty');
   }else if(penal.length){
     flash(true);play("penalty");
-    openModal('<span class="tag">Warning</span><h2>Daily quest failed</h2><p>'+penal.length+' day'+(penal.length>1?'s were':' was')+' not cleared with no hearts left. −'+(penal.length*PENALTY_XP)+' EXP, streak reset.</p><p>No failure, only feedback. Today is a fresh start.</p><div class="row"><button class="btn danger" data-a="close">Accept</button></div>','penalty');
+    var lastP=penal[penal.length-1];
+    openModal('<span class="tag">Streak reset</span><h2>Daily quest missed</h2><p>'+(penal.length>1?penal.length+' days were':fmtDate(lastP)+' was')+' not cleared, so your streak starts again. No EXP lost.</p><p>No failure, only feedback. Today is a fresh start.</p><div class="row">'+(lastP===yd?'<button class="btn ghost" data-a="sickyd" data-id="'+yd+'">I was sick</button>':'')+'<button class="btn danger" data-a="close">Go again</button></div>','penalty');
   }else if(shielded.length){
     play("shield");
     openModal('<span class="tag">System</span><h2>Streak Shield activated</h2><p>A shield blocked '+shielded.length+' failed day'+(shielded.length>1?'s':'')+'. Your streak is safe.</p><div class="row"><button class="btn primary" data-a="close">Continue</button></div>');
@@ -2805,7 +2802,7 @@ function showRankProposal(out){
 var TOUR=[
   {c:"Welcome",t:"Quick tour",x:"Most of this app explains itself. This tour only covers the parts that aren't obvious. It takes about a minute."},
   {c:"Basics",tab:"quests",s:".hdr .rank",t:"Ranks",x:"Levels raise your rank: E, D, C, B, A, S, SS and SSS. Higher ranks unlock better gear, themes and dungeon perks."},
-  {c:"Basics",tab:"quests",s:".chip.red",t:"Hearts",x:"Clear every quest in a day to keep your streak. Missed a day? You get 3 hearts a month. The next day you'll get a make-up quest, and doing it saves your streak."},
+  {c:"Basics",tab:"quests",s:".chip.streakc",t:"Streak",x:"Clear every quest in a day to grow your streak. Miss a day and it starts again from 0. Nothing else is lost."},
   {c:"Quests",tab:"quests",s:"li.q .mini-sq",t:"MINI",x:"On a bad day, do the tiny version written under the quest name and tap MINI. Half the reward, but your streak stays alive."},
   {c:"Quests",tab:"quests",s:"li.q .q-main",t:"Tap the name to edit",x:"Inside: the rank (how hard it is), a weekly increase like +2 reps every 7 days, and which days it shows up with a checklist for each day, like a gym split."},
   {c:"Quests",tab:"quests",s:".rankall",t:"Ask Claude",x:"Claude opens with the question already written. Copy Claude's answer, come back, and tap Paste Claude's reply. The ranks fill in for you."},
@@ -2815,7 +2812,7 @@ var TOUR=[
   {c:"Hunter",tab:"hunter",sec:"Real-World Tests",t:"Real-world tests",x:"Once a week, test yourself for real, like max push-ups, and log the number. This shows your actual progress outside the game."},
   {c:"Dungeon",tab:"dungeon",s:".dsegs",t:"Dungeon",x:"Opens at level 10. You earn keys by doing quests, and each key is one fight. Your stats, gear, skills and shadow army decide if you win."},
   {c:"Store",tab:"store",sec:"My Rewards",t:"Real rewards",x:"Add real treats with a gold price, like a movie night. Only buy them with gold you've earned."},
-  {c:"Store",tab:"store",sec:"Items",t:"Streak Shield",x:"If you miss a day with no hearts left, a Streak Shield saves your streak automatically. Worth keeping one."},
+  {c:"Store",tab:"store",sec:"Items",t:"Streak Shield",x:"If you miss a day, a Streak Shield saves your streak automatically."},
   {c:"Settings",tab:"quests",s:".hdr .icons [data-a=settings]",t:"Settings",x:"Replay this tour here any time. On the offline app your progress lives on your phone, so export a backup here now and then."}
 ];
 function tourEl(st){if(st.sec){var tags=document.querySelectorAll("#app section .tag");for(var i=0;i<tags.length;i++)if(tags[i].textContent.trim()===st.sec)return tags[i].closest("section");return null;}return st.s?document.querySelector(st.s):null;}
